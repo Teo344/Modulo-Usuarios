@@ -1,0 +1,469 @@
+{
+  "info": {
+    "name": "Identity Service - Parking",
+    "description": "Casos de prueba para personas, usuarios, roles y asignaciones de roles.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 - Health - Swagger OpenAPI",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/v3/api-docs"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('OpenAPI responde 200', function () {",
+              "  pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "02 - Crear rol ADMIN",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"ADMIN\",\n  \"description\": \"Administrador del sistema de parqueadero\"\n}"
+        },
+        "url": "{{baseUrl}}/api/roles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rol ADMIN creado', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.environment.set('adminRoleId', json.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "03 - Crear rol OPERADOR",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"OPERADOR\",\n  \"description\": \"Usuario encargado de registrar entradas, salidas y pagos del parqueadero\"\n}"
+        },
+        "url": "{{baseUrl}}/api/roles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rol OPERADOR creado', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.environment.set('operatorRoleId', json.id);"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "04 - Crear persona con usuario",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"person\": {\n    \"dni\": \"1723456789\",\n    \"firstName\": \"Mateo\",\n    \"middleName\": \"Gabriel\",\n    \"lastName\": \"Criollo\",\n    \"email\": \"mateo@email.com\",\n    \"phone\": \"0999999999\",\n    \"address\": \"Quito\",\n    \"nationality\": \"Ecuatoriana\"\n  },\n  \"user\": {\n    \"username\": \"mateo123\",\n    \"password\": \"12345678\"\n  }\n}"
+        },
+        "url": "{{baseUrl}}/api/person-users"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Persona y usuario creados', function () {",
+              "  pm.response.to.have.status(201);",
+              "});",
+              "const json = pm.response.json();",
+              "pm.environment.set('personId', json.person.id);",
+              "pm.environment.set('userId', json.user.idPerson);",
+              "pm.test('No expone passwordHash', function () {",
+              "  pm.expect(JSON.stringify(json)).to.not.include('passwordHash');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "05 - Asignar ADMIN y OPERADOR al usuario",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"roleIds\": [\n    \"{{adminRoleId}}\",\n    \"{{operatorRoleId}}\"\n  ]\n}"
+        },
+        "url": "{{baseUrl}}/api/users/{{userId}}/roles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Roles asignados', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().length).to.eql(2);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "06 - Consultar roles activos del usuario",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/users/{{userId}}/roles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Devuelve roles activos', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().length).to.be.above(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "07 - Consultar persona con usuario",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/person-users/{{personId}}"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Consulta persona con usuario', function () {",
+              "  pm.response.to.have.status(200);",
+              "});",
+              "pm.test('No expone passwordHash', function () {",
+              "  pm.expect(pm.response.text()).to.not.include('passwordHash');",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "08 - Desactivar rol OPERADOR",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"active\": false\n}"
+        },
+        "url": "{{baseUrl}}/api/roles/{{operatorRoleId}}/status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rol OPERADOR desactivado', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().active).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "09 - Intentar asignar rol OPERADOR inactivo",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"roleIds\": [\n    \"{{operatorRoleId}}\"\n  ]\n}"
+        },
+        "url": "{{baseUrl}}/api/users/{{userId}}/roles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rechaza rol inactivo', function () {",
+              "  pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "10 - Desactivar persona y usuario",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"active\": false\n}"
+        },
+        "url": "{{baseUrl}}/api/person-users/{{personId}}/status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Persona y usuario desactivados', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.person.active).to.eql(false);",
+              "  pm.expect(json.user.active).to.eql(false);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "11 - Consultar roles del usuario despues de desactivar",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/users/{{userId}}/roles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('No devuelve roles activos despues de desactivar usuario', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().length).to.eql(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "12 - Intentar asignar ADMIN a usuario inactivo",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"roleIds\": [\n    \"{{adminRoleId}}\"\n  ]\n}"
+        },
+        "url": "{{baseUrl}}/api/users/{{userId}}/roles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Rechaza usuario inactivo', function () {",
+              "  pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "13 - Reactivar persona y usuario",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"active\": true\n}"
+        },
+        "url": "{{baseUrl}}/api/person-users/{{personId}}/status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Persona y usuario reactivados', function () {",
+              "  pm.response.to.have.status(200);",
+              "  const json = pm.response.json();",
+              "  pm.expect(json.person.active).to.eql(true);",
+              "  pm.expect(json.user.active).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "14 - Consultar roles despues de reactivar usuario",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/users/{{userId}}/roles"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Roles no se reactivan automaticamente', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().length).to.eql(0);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "15 - Reactivar asignacion ADMIN manualmente",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"active\": true\n}"
+        },
+        "url": "{{baseUrl}}/api/users/{{userId}}/roles/{{adminRoleId}}/status"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Asignacion ADMIN reactivada manualmente', function () {",
+              "  pm.response.to.have.status(200);",
+              "  pm.expect(pm.response.json().active).to.eql(true);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "16 - Validar duplicado de DNI, email y username",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"person\": {\n    \"dni\": \"1723456789\",\n    \"firstName\": \"Mateo\",\n    \"middleName\": \"Gabriel\",\n    \"lastName\": \"Criollo\",\n    \"email\": \"mateo@email.com\",\n    \"phone\": \"0999999999\",\n    \"address\": \"Quito\",\n    \"nationality\": \"Ecuatoriana\"\n  },\n  \"user\": {\n    \"username\": \"mateo123\",\n    \"password\": \"12345678\"\n  }\n}"
+        },
+        "url": "{{baseUrl}}/api/person-users"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Duplicado devuelve 409', function () {",
+              "  pm.response.to.have.status(409);",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

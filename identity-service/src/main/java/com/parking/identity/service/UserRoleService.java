@@ -13,4 +13,6 @@ public interface UserRoleService {
     List<UserRoleResponse> findRolesByUser(UUID userId);
 
     UserRoleResponse changeStatus(UUID userId, UUID roleId, ChangeStatusRequest request);
+
+    void deactivateActiveAssignments(UUID userId);
 }

@@ -11,4 +11,7 @@ public interface UserRoleRepository extends JpaRepository<UserRole, UserRoleId> 
 
     @EntityGraph(attributePaths = "role")
     List<UserRole> findByUser_IdPerson(UUID userId);
+
+    @EntityGraph(attributePaths = "role")
+    List<UserRole> findByUser_IdPersonAndActiveTrue(UUID userId);
 }

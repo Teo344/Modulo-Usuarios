@@ -1,0 +1,8 @@
+FROM postgres:16-alpine
+
+LABEL service="parking-identity-db"
+LABEL description="PostgreSQL database for the parking identity module"
+
+ENV TZ=America/Guayaquil
+
+COPY identity-service/src/main/resources/db/migration/V1__create_identity_tables.sql /docker-entrypoint-initdb.d/01_create_identity_tables.sql

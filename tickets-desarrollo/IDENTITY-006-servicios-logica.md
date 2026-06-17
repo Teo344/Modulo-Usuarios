@@ -47,6 +47,9 @@ Implementar la logica de negocio del modulo respetando transacciones, validacion
 - Si ya existe activa, no duplica.
 - Lista roles asignados a un usuario.
 - Activa o desactiva una asignacion sin eliminarla fisicamente.
+- Bloquea la asignacion de roles a usuarios inactivos.
+- Al reactivar una asignacion, valida que usuario y rol esten activos.
+- Expone una operacion de servicio para desactivar todas las asignaciones activas de un usuario.
 
 ## Principios SOLID aplicados
 
@@ -60,6 +63,9 @@ Implementar la logica de negocio del modulo respetando transacciones, validacion
 - La password se guarda como hash BCrypt.
 - No se duplican asignaciones de rol.
 - Roles inactivos no se pueden asignar.
+- Usuarios inactivos no pueden recibir roles.
+- Al desactivar persona/usuario, las asignaciones activas del usuario quedan inactivas.
+- Al reactivar persona/usuario, los roles no se reactivan automaticamente.
 - Cambios de estado son logicos, no fisicos.
 
 ## Resultado esperado

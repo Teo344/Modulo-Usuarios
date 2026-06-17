@@ -31,6 +31,7 @@ public class UserRoleServiceImpl implements UserRoleService {
     @Transactional
     public List<UserRoleResponse> assignRoles(UUID userId, AssignRolesRequest request) {
         User user = findUser(userId);
+        validateActiveUser(user);
         List<UserRole> assignments = request.roleIds().stream()
                 .map(roleId -> assignRole(user, roleId))
                 .toList();
@@ -43,7 +44,8 @@ public class UserRoleServiceImpl implements UserRoleService {
     @Transactional(readOnly = true)
     public List<UserRoleResponse> findRolesByUser(UUID userId) {
         findUser(userId);
-        return userRoleRepository.findByUser_IdPerson(userId).stream()
+        return userRoleRepository.findByUser_IdPersonAndActiveTrue(userId).stream()
+                .filter(userRole -> Boolean.TRUE.equals(userRole.getRole().getActive()))
                 .map(this::toResponse)
                 .toList();
     }
@@ -51,19 +53,30 @@ public class UserRoleServiceImpl implements UserRoleService {
     @Override
     @Transactional
     public UserRoleResponse changeStatus(UUID userId, UUID roleId, ChangeStatusRequest request) {
-        findUser(userId);
+        User user = findUser(userId);
         UserRole assignment = userRoleRepository.findById(new UserRoleId(userId, roleId))
                 .orElseThrow(() -> new ResourceNotFoundException("Role assignment not found"));
+        if (Boolean.TRUE.equals(request.active())) {
+            validateActiveUser(user);
+            validateActiveRole(assignment.getRole(), roleId);
+        }
         assignment.setActive(request.active());
         return toResponse(userRoleRepository.save(assignment));
+    }
+
+    @Override
+    @Transactional
+    public void deactivateActiveAssignments(UUID userId) {
+        findUser(userId);
+        List<UserRole> activeAssignments = userRoleRepository.findByUser_IdPersonAndActiveTrue(userId);
+        activeAssignments.forEach(assignment -> assignment.setActive(false));
+        userRoleRepository.saveAll(activeAssignments);
     }
 
     private UserRole assignRole(User user, UUID roleId) {
         Role role = roleRepository.findById(roleId)
                 .orElseThrow(() -> new ResourceNotFoundException("Role not found with id " + roleId));
-        if (!Boolean.TRUE.equals(role.getActive())) {
-            throw new BadRequestException("Inactive role cannot be assigned: " + roleId);
-        }
+        validateActiveRole(role, roleId);
 
         UserRoleId assignmentId = new UserRoleId(user.getIdPerson(), role.getId());
         return userRoleRepository.findById(assignmentId)
@@ -77,6 +90,18 @@ public class UserRoleServiceImpl implements UserRoleService {
     private User findUser(UUID userId) {
         return userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id " + userId));
+    }
+
+    private void validateActiveUser(User user) {
+        if (!Boolean.TRUE.equals(user.getActive())) {
+            throw new BadRequestException("Inactive user cannot receive roles: " + user.getIdPerson());
+        }
+    }
+
+    private void validateActiveRole(Role role, UUID roleId) {
+        if (!Boolean.TRUE.equals(role.getActive())) {
+            throw new BadRequestException("Inactive role cannot be assigned: " + roleId);
+        }
     }
 
     private UserRoleResponse toResponse(UserRole userRole) {

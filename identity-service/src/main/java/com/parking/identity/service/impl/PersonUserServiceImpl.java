@@ -15,6 +15,7 @@ import com.parking.identity.mapper.UserMapper;
 import com.parking.identity.repository.PersonRepository;
 import com.parking.identity.repository.UserRepository;
 import com.parking.identity.service.PersonUserService;
+import com.parking.identity.service.UserRoleService;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -33,6 +34,7 @@ public class PersonUserServiceImpl implements PersonUserService {
     private final UserMapper userMapper;
     private final RoleMapper roleMapper;
     private final PasswordEncoder passwordEncoder;
+    private final UserRoleService userRoleService;
 
     @Override
     @Transactional
@@ -83,8 +85,15 @@ public class PersonUserServiceImpl implements PersonUserService {
     @Transactional
     public PersonUserResponse changeStatus(UUID id, ChangeStatusRequest request) {
         Person person = findPerson(id);
+        User user = getAssociatedUser(person);
+
         person.setActive(request.active());
-        person.getUser().setActive(request.active());
+        user.setActive(request.active());
+
+        if (Boolean.FALSE.equals(request.active())) {
+            userRoleService.deactivateActiveAssignments(user.getIdPerson());
+        }
+
         return toResponse(personRepository.save(person));
     }
 
@@ -117,8 +126,17 @@ public class PersonUserServiceImpl implements PersonUserService {
                 .orElseThrow(() -> new ResourceNotFoundException("Person not found with id " + id));
     }
 
+    private User getAssociatedUser(Person person) {
+        if (person.getUser() == null) {
+            throw new ResourceNotFoundException("User not found for person id " + person.getId());
+        }
+        return person.getUser();
+    }
+
     private PersonUserResponse toResponse(Person person) {
         List<RoleResponse> roles = person.getUser().getUserRoles().stream()
+                .filter(userRole -> Boolean.TRUE.equals(userRole.getActive()))
+                .filter(userRole -> Boolean.TRUE.equals(userRole.getRole().getActive()))
                 .map(userRole -> roleMapper.toResponse(userRole.getRole()))
                 .toList();
         return new PersonUserResponse(
