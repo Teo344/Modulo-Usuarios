@@ -10,8 +10,6 @@ public interface UserRepository extends JpaRepository<User, UUID> {
 
     boolean existsByUsername(String username);
 
-    boolean existsByUsernameAndIdPersonNot(String username, UUID idPerson);
-
     @Override
     @EntityGraph(attributePaths = "userRoles.role")
     Optional<User> findById(UUID id);

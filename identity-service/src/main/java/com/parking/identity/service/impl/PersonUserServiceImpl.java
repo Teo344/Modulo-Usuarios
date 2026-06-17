@@ -7,6 +7,7 @@ import com.parking.identity.dto.response.PersonUserResponse;
 import com.parking.identity.dto.response.RoleResponse;
 import com.parking.identity.entity.Person;
 import com.parking.identity.entity.User;
+import com.parking.identity.exception.BadRequestException;
 import com.parking.identity.exception.DuplicateResourceException;
 import com.parking.identity.exception.ResourceNotFoundException;
 import com.parking.identity.mapper.PersonMapper;
@@ -16,7 +17,9 @@ import com.parking.identity.repository.PersonRepository;
 import com.parking.identity.repository.UserRepository;
 import com.parking.identity.service.PersonUserService;
 import com.parking.identity.service.UserRoleService;
+import java.text.Normalizer;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -44,7 +47,7 @@ public class PersonUserServiceImpl implements PersonUserService {
         Person person = personMapper.toEntity(request.person());
         User user = new User();
         user.setPerson(person);
-        user.setUsername(request.user().username());
+        user.setUsername(generateUsername(request.person()));
         user.setPasswordHash(passwordEncoder.encode(request.user().password()));
         person.setUser(user);
 
@@ -73,7 +76,6 @@ public class PersonUserServiceImpl implements PersonUserService {
 
         personMapper.updateEntity(person, request.person());
         User user = person.getUser();
-        user.setUsername(request.username());
         if (StringUtils.hasText(request.password())) {
             user.setPasswordHash(passwordEncoder.encode(request.password()));
         }
@@ -104,9 +106,6 @@ public class PersonUserServiceImpl implements PersonUserService {
         if (personRepository.existsByEmail(request.person().email())) {
             throw new DuplicateResourceException("Email already exists");
         }
-        if (userRepository.existsByUsername(request.user().username())) {
-            throw new DuplicateResourceException("Username already exists");
-        }
     }
 
     private void validateUpdateDuplicates(UUID id, UpdatePersonUserRequest request) {
@@ -116,9 +115,51 @@ public class PersonUserServiceImpl implements PersonUserService {
         if (personRepository.existsByEmailAndIdNot(request.person().email(), id)) {
             throw new DuplicateResourceException("Email already exists");
         }
-        if (userRepository.existsByUsernameAndIdPersonNot(request.username(), id)) {
-            throw new DuplicateResourceException("Username already exists");
+    }
+
+    private String generateUsername(com.parking.identity.dto.request.PersonRequest personRequest) {
+        String firstInitial = firstCharacter(personRequest.firstName(), "firstName");
+        String middleInitial = StringUtils.hasText(personRequest.middleName())
+                ? firstCharacter(personRequest.middleName(), "middleName")
+                : "";
+        String lastName = normalize(personRequest.lastName());
+
+        if (!StringUtils.hasText(lastName)) {
+            throw new BadRequestException("lastName must contain at least one valid alphanumeric character");
         }
+
+        String base = firstInitial + middleInitial + lastName;
+        int sequence = 1;
+        String candidate;
+        do {
+            String suffix = sequence < 100 ? String.format("%02d", sequence) : String.valueOf(sequence);
+            int maxBaseLength = 15 - suffix.length();
+            if (maxBaseLength <= 0) {
+                throw new BadRequestException("Username sequence exceeded the maximum supported length");
+            }
+            candidate = base.substring(0, Math.min(base.length(), maxBaseLength)) + suffix;
+            sequence++;
+        } while (userRepository.existsByUsername(candidate));
+
+        return candidate;
+    }
+
+    private String firstCharacter(String value, String fieldName) {
+        String normalized = normalize(value);
+        if (!StringUtils.hasText(normalized)) {
+            throw new BadRequestException(fieldName + " must contain at least one valid alphanumeric character");
+        }
+        return normalized.substring(0, 1);
+    }
+
+    private String normalize(String value) {
+        if (!StringUtils.hasText(value)) {
+            return "";
+        }
+        String withoutAccents = Normalizer.normalize(value, Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "");
+        return withoutAccents.toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9]", "");
     }
 
     private Person findPerson(UUID id) {

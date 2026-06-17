@@ -102,7 +102,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"person\": {\n    \"dni\": \"1723456789\",\n    \"firstName\": \"Mateo\",\n    \"middleName\": \"Gabriel\",\n    \"lastName\": \"Criollo\",\n    \"email\": \"mateo@email.com\",\n    \"phone\": \"0999999999\",\n    \"address\": \"Quito\",\n    \"nationality\": \"Ecuatoriana\"\n  },\n  \"user\": {\n    \"username\": \"mateo123\",\n    \"password\": \"12345678\"\n  }\n}"
+          "raw": "{\n  \"person\": {\n    \"dni\": \"1723456789\",\n    \"firstName\": \"Mateo\",\n    \"middleName\": \"Gabriel\",\n    \"lastName\": \"Criollo\",\n    \"email\": \"mateo@email.com\",\n    \"phone\": \"0999999999\",\n    \"address\": \"Quito\",\n    \"nationality\": \"Ecuatoriana\"\n  },\n  \"user\": {\n    \"password\": \"12345678\"\n  }\n}"
         },
         "url": "{{baseUrl}}/api/person-users"
       },
@@ -118,6 +118,9 @@
               "const json = pm.response.json();",
               "pm.environment.set('personId', json.person.id);",
               "pm.environment.set('userId', json.user.idPerson);",
+              "pm.test('Username generado automaticamente', function () {",
+              "  pm.expect(json.user.username).to.match(/^mgcriollo\\d+$/);",
+              "});",
               "pm.test('No expone passwordHash', function () {",
               "  pm.expect(JSON.stringify(json)).to.not.include('passwordHash');",
               "});"
@@ -436,7 +439,7 @@
       ]
     },
     {
-      "name": "16 - Validar duplicado de DNI, email y username",
+      "name": "16 - Validar duplicado de DNI y email",
       "request": {
         "method": "POST",
         "header": [
@@ -447,7 +450,7 @@
         ],
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"person\": {\n    \"dni\": \"1723456789\",\n    \"firstName\": \"Mateo\",\n    \"middleName\": \"Gabriel\",\n    \"lastName\": \"Criollo\",\n    \"email\": \"mateo@email.com\",\n    \"phone\": \"0999999999\",\n    \"address\": \"Quito\",\n    \"nationality\": \"Ecuatoriana\"\n  },\n  \"user\": {\n    \"username\": \"mateo123\",\n    \"password\": \"12345678\"\n  }\n}"
+          "raw": "{\n  \"person\": {\n    \"dni\": \"1723456789\",\n    \"firstName\": \"Mateo\",\n    \"middleName\": \"Gabriel\",\n    \"lastName\": \"Criollo\",\n    \"email\": \"mateo@email.com\",\n    \"phone\": \"0999999999\",\n    \"address\": \"Quito\",\n    \"nationality\": \"Ecuatoriana\"\n  },\n  \"user\": {\n    \"password\": \"12345678\"\n  }\n}"
         },
         "url": "{{baseUrl}}/api/person-users"
       },

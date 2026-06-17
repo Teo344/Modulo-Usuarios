@@ -75,7 +75,7 @@ Luego selecciona el environment `Identity Service Local`.
 13. Reactivar persona y usuario
 14. Consultar roles despues de reactivar usuario
 15. Reactivar asignacion ADMIN manualmente
-16. Validar duplicado de DNI/email/username
+16. Validar duplicado de DNI/email
 
 ## 6. Consultas utiles a base de datos
 

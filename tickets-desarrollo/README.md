@@ -13,6 +13,7 @@ Esta carpeta documenta los tickets implementados para el modulo de gestion de pe
 7. [IDENTITY-007 - Controladores REST y manejo de errores](IDENTITY-007-controladores-errores.md)
 8. [IDENTITY-008 - Seguridad basica y Swagger OpenAPI](IDENTITY-008-seguridad-swagger.md)
 9. [IDENTITY-019 - Desactivacion logica de usuario y roles asociados](IDENTITY-019-desactivacion-logica-usuario-roles.md)
+10. [IDENTITY-020 - Generacion automatica de username](IDENTITY-020-generacion-automatica-username.md)
 
 ## Verificacion realizada
 

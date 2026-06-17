@@ -18,7 +18,7 @@ Implementar la logica de negocio del modulo respetando transacciones, validacion
 `PersonUserServiceImpl`:
 
 - Crea persona y usuario en una sola transaccion con `@Transactional`.
-- Valida duplicados de `dni`, `email` y `username`.
+- Valida duplicados de `dni` y `email`; el `username` se genera automaticamente con secuencia disponible.
 - Encripta password con `PasswordEncoder`.
 - Guarda persona y usuario usando cascada desde `Person`.
 - Lista personas con usuario.
